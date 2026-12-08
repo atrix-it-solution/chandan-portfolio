@@ -8,6 +8,9 @@ export default function HashScroll() {
   useEffect(() => {
     const hash = window.location.hash;
     if (!hash) return;
+    try {
+      if (sessionStorage.getItem("door-exit")) return; // Doors plays the zoom-out and positions the page
+    } catch {}
     const jump = () => {
       ScrollTrigger.refresh();
       const el = document.querySelector<HTMLElement>(hash);

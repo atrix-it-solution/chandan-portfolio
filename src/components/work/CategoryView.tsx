@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -18,6 +19,27 @@ export default function CategoryView({ slug }: { slug: CategorySlug }) {
   const idx = categories.findIndex((c) => c.slug === slug);
   const c = categories[idx];
   const list = projects.filter((p) => p.category === slug);
+  const router = useRouter();
+  const leaving = useRef(false);
+
+  // Fade to black, then let the doors section zoom back out of this door.
+  const backToDoors = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      sessionStorage.setItem("door-exit", slug);
+    } catch {}
+    window.__lenis?.stop();
+    gsap.to(veil.current, {
+      opacity: 1,
+      duration: 0.45,
+      ease: "power2.in",
+      // No hash and scroll:false: Next would otherwise jump to #doors and fight the zoom-out positioning.
+      onComplete: () => router.push("/", { scroll: false }),
+    });
+  };
 
   useEffect(() => {
     window.__lenis?.start();
@@ -131,6 +153,7 @@ export default function CategoryView({ slug }: { slug: CategorySlug }) {
 
       <Link
         href="/#doors"
+        onClick={backToDoors}
         className="fixed bottom-5 left-5 z-50 flex items-center gap-2 rounded-full border border-line bg-card/80 px-5 py-3 text-sm font-semibold shadow-[var(--shadow)] backdrop-blur-md hover:bg-card md:bottom-8 md:left-8"
       >
         ← Back to the doors

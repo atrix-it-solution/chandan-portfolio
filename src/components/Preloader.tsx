@@ -16,7 +16,8 @@ export default function Preloader() {
   useEffect(() => {
     let seen = false;
     try {
-      seen = sessionStorage.getItem("intro-seen") === "1";
+      // Also skip when coming back through a door: Doors plays its zoom-out instead.
+      seen = sessionStorage.getItem("intro-seen") === "1" || !!sessionStorage.getItem("door-exit");
     } catch {}
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (isIntroDone() || seen || reduce) {

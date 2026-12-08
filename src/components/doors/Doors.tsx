@@ -17,6 +17,7 @@ function Door({ c, index, onOpen }: { c: Category; index: number; onOpen: (c: Ca
   return (
     <button
       data-door
+      data-slug={c.slug}
       aria-label={`Open the ${c.title} door`}
       onMouseEnter={() => router.prefetch(`/work/${c.slug}`)}
       onFocus={() => router.prefetch(`/work/${c.slug}`)}
@@ -78,14 +79,78 @@ export default function Doors() {
 
   useGSAP(
     () => {
-      gsap.from("[data-door]", {
-        y: 80,
-        opacity: 0,
-        stagger: 0.12,
-        duration: 1.2,
-        ease: "expo.out",
-        scrollTrigger: { trigger: scene.current, start: "top 80%", once: true },
-      });
+      let exitSlug: string | null = null;
+      try {
+        exitSlug = sessionStorage.getItem("door-exit");
+      } catch {}
+      const door = exitSlug ? root.current?.querySelector<HTMLElement>(`[data-slug="${exitSlug}"]`) : null;
+
+      if (!door) {
+        gsap.from("[data-door]", {
+          y: 80,
+          opacity: 0,
+          stagger: 0.12,
+          duration: 1.2,
+          ease: "expo.out",
+          scrollTrigger: { trigger: scene.current, start: "top 80%", once: true },
+        });
+        return;
+      }
+
+      // Coming back from /work/<slug>: start zoomed into that open door behind the black veil
+      // (the exact end state of `open`), then pull the camera back out and close the door.
+      busy.current = true;
+      window.__lenis?.stop();
+      const s = scene.current!;
+      const leaf = door.querySelector("[data-leaf]");
+      const inside = door.querySelector("[data-inside]");
+      gsap.set(veil.current, { opacity: 1 });
+      gsap.set(leaf, { rotateY: -105 });
+      gsap.set(inside, { opacity: 1 });
+
+      // Measure untransformed, centre the door in the viewport, then apply the zoom around it.
+      const place = () => {
+        gsap.set(s, { clearProps: "transform" });
+        ScrollTrigger.refresh();
+        const sr = s.getBoundingClientRect();
+        const r = door.getBoundingClientRect();
+        const y = window.scrollY + r.top + r.height * 0.55 - window.innerHeight / 2;
+        if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+        const ox = r.left - sr.left + r.width / 2;
+        const oy = r.top - sr.top + r.height * 0.55;
+        gsap.set(s, { scale: 5, transformOrigin: `${ox}px ${oy}px` });
+      };
+      place();
+
+      let tl: gsap.core.Timeline | undefined;
+      // Fonts and pinned sections above shift the layout right after navigation; settle first.
+      const settle = setTimeout(place, 120);
+      const go = setTimeout(() => {
+        place();
+        try {
+          sessionStorage.removeItem("door-exit");
+        } catch {}
+        tl = gsap
+          .timeline({
+            onComplete: () => {
+              gsap.set([s, leaf], { clearProps: "transform,transformOrigin" });
+              gsap.set(inside, { clearProps: "opacity" });
+              window.__lenis?.start();
+              busy.current = false;
+            },
+          })
+          .to(veil.current, { opacity: 0, duration: 0.5, ease: "power1.out" }, 0)
+          .to(s, { scale: 1, duration: 1.2, ease: "power3.out" }, 0)
+          .to(leaf, { rotateY: 0, duration: 0.9, ease: "power3.inOut" }, 0.45)
+          .to(inside, { opacity: 0, duration: 0.3 }, 1.0);
+      }, 450);
+
+      return () => {
+        clearTimeout(settle);
+        clearTimeout(go);
+        tl?.kill();
+      };
     },
     { scope: root },
   );
