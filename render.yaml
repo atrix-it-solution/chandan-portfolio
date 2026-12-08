@@ -1,0 +1,16 @@
+# Render Blueprint: free static site, auto-deploys on every push to main.
+services:
+  - type: web
+    name: chandan-portfolio
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: out
+    autoDeployTrigger: commit
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /work/:slug
+        destination: /work/:slug/index.html
