@@ -159,7 +159,7 @@ export default function Contact() {
             Back to top ↑
           </button>
         </div>
-        <div aria-hidden className="pointer-events-none -mb-[3vw] select-none text-center font-display text-[22vw] font-black leading-none tracking-[-0.05em] opacity-[0.06]">
+        <div aria-hidden className="pointer-events-none -mb-[2vw] select-none whitespace-nowrap text-center font-display text-[14vw] font-black leading-none tracking-[-0.05em] opacity-[0.06]">
           CHANDAN
         </div>
       </footer>
