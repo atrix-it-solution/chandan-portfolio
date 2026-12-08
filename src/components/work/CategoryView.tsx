@@ -36,12 +36,19 @@ export default function CategoryView({ slug }: { slug: CategorySlug }) {
       cards.forEach((card, i) => {
         const next = cards[i + 1];
         if (!next) return;
-        gsap.to(card.firstElementChild, {
-          scale: 0.92,
-          filter: "brightness(0.55)",
-          ease: "none",
-          scrollTrigger: { trigger: next, start: "top bottom", end: "top 25%", scrub: true },
-        });
+        // Explicit "from" values: tweening from filter "none" makes GSAP start at
+        // brightness(0), which turned the card almost black as soon as the next one appeared.
+        gsap.fromTo(
+          card.firstElementChild,
+          { scale: 1, filter: "brightness(1)" },
+          {
+            scale: 0.92,
+            filter: "brightness(0.6)",
+            ease: "none",
+            immediateRender: false,
+            scrollTrigger: { trigger: next, start: "top 70%", end: "top 20%", scrub: true },
+          },
+        );
       });
       gsap.from("[data-up]", { y: 30, opacity: 0, stagger: 0.08, duration: 1, ease: "power3.out", delay: 0.3 });
     },
