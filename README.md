@@ -21,4 +21,12 @@ Everything (intro, roles, projects, links, stack, timeline) lives in **`src/cont
 
 ## Deploy
 
-Push to GitHub and import the repo on [Vercel](https://vercel.com). No env vars needed.
+Live: https://chandan-portfolio-0b0q.onrender.com
+
+Hosted free on Render as a static site (config in `render.yaml`). Every push to `main` rebuilds and redeploys automatically:
+
+```bash
+git add -A
+git commit -m "update"
+git push
+```
