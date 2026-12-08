@@ -1,6 +1,8 @@
 // All portfolio content lives here. Edit this file to change text, projects or links.
 
 export const site = {
+  // Public address of the live site. Change this if you add a custom domain.
+  url: "https://chandan-portfolio-0b0q.onrender.com",
   name: "Chandan",
   role: "Full Stack Developer",
   email: "chandansharma56100@gmail.com",

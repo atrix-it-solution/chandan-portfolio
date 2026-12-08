@@ -5,20 +5,38 @@ import SmoothScroll from "@/components/SmoothScroll";
 import Cursor from "@/components/Cursor";
 import LampCord from "@/components/LampCord";
 import { themeInitScript } from "@/lib/theme";
+import { site } from "@/content";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], weight: ["400", "600", "700", "800", "900"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 const serif = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
+const title = "Chandan · Full Stack Developer";
+const description =
+  "Chandan is a freelance Full Stack Developer with 5+ years of experience in React, Next.js, Node.js, Laravel and WordPress. Premium websites and web apps at honest prices.";
+
+// Icons and the share image come from the file conventions in this folder:
+// favicon.ico, icon.png, apple-icon.png, opengraph-image.jpg (+ .alt.txt).
 export const metadata: Metadata = {
-  title: "Chandan · Full Stack Developer",
-  description:
-    "Chandan is a freelance Full Stack Developer with 5+ years of experience in React, Next.js, Node.js, Laravel and WordPress. Premium websites and web apps at honest prices.",
+  metadataBase: new URL(site.url),
+  title,
+  description,
+  keywords: ["Chandan", "Full Stack Developer", "freelance web developer", "React", "Next.js", "Laravel", "WordPress", "India"],
+  authors: [{ name: site.name, url: site.url }],
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "Chandan · Full Stack Developer",
-    description: "Premium websites and web apps at honest prices.",
-    images: ["/img/chandan.png"],
+    type: "website",
+    url: "/",
+    siteName: "Chandan",
+    locale: "en_IN",
+    title,
+    description: "Premium websites and web apps at honest prices. React, Next.js, Laravel, WordPress.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description: "Premium websites and web apps at honest prices. React, Next.js, Laravel, WordPress.",
   },
 };
 
