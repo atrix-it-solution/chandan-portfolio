@@ -11,9 +11,20 @@ services:
       - key: NODE_VERSION
         value: "22"
     headers:
-      - path: /*
+      # Pages and their data files: always fresh, so a push shows up immediately.
+      - path: /
         name: Cache-Control
         value: public, max-age=0, s-maxage=0, must-revalidate
+      - path: /work/*
+        name: Cache-Control
+        value: public, max-age=0, s-maxage=0, must-revalidate
+      - path: /*.txt
+        name: Cache-Control
+        value: public, max-age=0, s-maxage=0, must-revalidate
+      # JS/CSS/fonts have content hashes in their names, so they can be cached for a year.
+      - path: /_next/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
     routes:
       - type: rewrite
         source: /work/:slug

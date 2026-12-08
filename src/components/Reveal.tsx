@@ -24,7 +24,11 @@ export default function Reveal({ as: Tag = "div", children, className, by = "lin
     () => {
       const el = ref.current;
       if (!el) return;
+      // SplitText puts aria-label on the element, which is only valid ARIA on headings;
+      // plain blocks are split by line/word, so screen readers still read them normally.
+      const isHeading = /^h[1-6]$/i.test(el.tagName);
       SplitText.create(el, {
+        aria: isHeading || by === "chars" ? "auto" : "none",
         type: by === "chars" ? "words,chars" : by,
         mask: by === "chars" ? "words" : by,
         autoSplit: true,

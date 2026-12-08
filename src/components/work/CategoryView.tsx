@@ -52,6 +52,12 @@ export default function CategoryView({ slug }: { slug: CategorySlug }) {
     gsap.fromTo(veil.current, { opacity: fromDoor ? 1 : 0 }, { opacity: 0, duration: 1, ease: "power2.out" });
   }, []);
 
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("door-exit"); // drop a stale flag from an interrupted exit
+    } catch {}
+  }, []);
+
   useGSAP(
     () => {
       const cards = gsap.utils.toArray<HTMLElement>("[data-card]");

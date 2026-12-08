@@ -140,7 +140,7 @@ export default function LampCord() {
       </svg>
       <button
         ref={knob}
-        aria-label="Pull to switch light / dark theme"
+        aria-label="pull me: switch light / dark theme"
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();

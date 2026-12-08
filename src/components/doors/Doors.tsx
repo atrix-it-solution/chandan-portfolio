@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Reveal from "../Reveal";
 import { categories, type Category } from "@/content";
+import { clearDoorReturn, markDoorOpened, pendingDoorReturn } from "@/lib/doorReturn";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -79,10 +80,7 @@ export default function Doors() {
 
   useGSAP(
     () => {
-      let exitSlug: string | null = null;
-      try {
-        exitSlug = sessionStorage.getItem("door-exit");
-      } catch {}
+      const exitSlug = pendingDoorReturn();
       const door = exitSlug ? root.current?.querySelector<HTMLElement>(`[data-slug="${exitSlug}"]`) : null;
 
       if (!door) {
@@ -128,9 +126,7 @@ export default function Doors() {
       const settle = setTimeout(place, 120);
       const go = setTimeout(() => {
         place();
-        try {
-          sessionStorage.removeItem("door-exit");
-        } catch {}
+        clearDoorReturn();
         tl = gsap
           .timeline({
             onComplete: () => {
@@ -168,6 +164,7 @@ export default function Doors() {
     try {
       sessionStorage.setItem("door-enter", c.color);
     } catch {}
+    markDoorOpened(c.slug); // lets the browser back button zoom back out of this door
     window.__lenis?.stop();
     gsap
       .timeline({ onComplete: () => router.push(`/work/${c.slug}`) })

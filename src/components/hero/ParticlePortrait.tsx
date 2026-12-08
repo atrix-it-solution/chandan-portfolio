@@ -60,10 +60,14 @@ const fragment = /* glsl */ `
   }
 `;
 
-type Data = { target: Float32Array; start: Float32Array; delay: Float32Array; lum: Float32Array; star: Float32Array };
+type Data = { target: Float32Array; start: Float32Array; delay: Float32Array; lum: Float32Array; star: Float32Array; pointBoost: number };
+
+// Phones get roughly half the particles (bigger points keep the portrait solid) so it stays smooth.
+const isSmallScreen = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
 function buildData(img: HTMLImageElement): Data {
-  const SW = 150;
+  const small = isSmallScreen();
+  const SW = small ? 110 : 150;
   const SH = Math.round((SW * img.naturalHeight) / img.naturalWidth);
   const c = document.createElement("canvas");
   c.width = SW;
@@ -86,7 +90,7 @@ function buildData(img: HTMLImageElement): Data {
     }
   }
   const portraitCount = lum.length;
-  const STARS = 2600;
+  const STARS = small ? 1100 : 2600;
   const total = portraitCount + STARS;
   const target = new Float32Array(total * 3);
   const start = new Float32Array(total * 3);
@@ -110,7 +114,7 @@ function buildData(img: HTMLImageElement): Data {
       star[i] = 1;
     }
   }
-  return { target, start, delay, lum: lumA, star };
+  return { target, start, delay, lum: lumA, star, pointBoost: 150 / SW };
 }
 
 function Points({ ctl, light }: { ctl: RefObject<ParticleCtl>; light: boolean }) {
@@ -121,7 +125,7 @@ function Points({ ctl, light }: { ctl: RefObject<ParticleCtl>; light: boolean })
 
   useEffect(() => {
     const img = new Image();
-    img.src = "/img/chandan.png";
+    img.src = "/img/chandan.webp";
     img.onload = () => setData(buildData(img));
   }, []);
 
@@ -166,7 +170,7 @@ function Points({ ctl, light }: { ctl: RefObject<ParticleCtl>; light: boolean })
     u.uTime.value += dt;
     u.uForm.value = ctl.current?.form ?? 0;
     u.uScatter.value = ctl.current?.scatter ?? 0;
-    u.uScale.value = (size.height / 900) * 24 * Math.min(state.gl.getPixelRatio(), 2);
+    u.uScale.value = (size.height / 900) * 24 * Math.min(state.gl.getPixelRatio(), 2) * (data?.pointBoost ?? 1);
     const s = pts.current?.scale.x ?? 1;
     const pk = `${state.pointer.x},${state.pointer.y}`;
     if (pk !== lastPointer.current.key) lastPointer.current = { key: pk, t: state.clock.elapsedTime };
@@ -185,7 +189,7 @@ export default function ParticlePortrait({ ctl, light, active }: { ctl: RefObjec
   return (
     <Canvas
       frameloop={active ? "always" : "never"}
-      dpr={[1, 1.75]}
+      dpr={[1, isSmallScreen() ? 1.5 : 1.75]}
       camera={{ position: [0, 0, 6], fov: 45 }}
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }}

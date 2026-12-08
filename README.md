@@ -15,8 +15,8 @@ Open http://localhost:3000
 
 Everything (intro, roles, projects, links, stack, timeline) lives in **`src/content.ts`**.
 
-- Photo: `public/img/chandan.png` (transparent PNG; the particle portrait is generated from it)
-- Project screenshots: `public/shots/*.jpg` (1280×800)
+- Photo: `public/img/chandan.webp` (transparent WebP; the particle portrait is generated from it)
+- Project screenshots: `public/shots/*.webp` (1280×800)
 - Projects without a screenshot show a designed mock screen (`mock` field)
 
 ## Deploy

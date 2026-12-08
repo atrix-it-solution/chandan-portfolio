@@ -1,5 +1,6 @@
 "use client";
 
+import { pendingDoorReturn } from "@/lib/doorReturn";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { isIntroDone, markIntroDone } from "@/lib/intro";
@@ -17,7 +18,7 @@ export default function Preloader() {
     let seen = false;
     try {
       // Also skip when coming back through a door: Doors plays its zoom-out instead.
-      seen = sessionStorage.getItem("intro-seen") === "1" || !!sessionStorage.getItem("door-exit");
+      seen = sessionStorage.getItem("intro-seen") === "1" || !!pendingDoorReturn();
     } catch {}
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (isIntroDone() || seen || reduce) {

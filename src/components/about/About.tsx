@@ -101,7 +101,7 @@ export default function About() {
         <div className="relative mx-auto w-full max-w-[460px]">
           <div className="absolute inset-x-[8%] bottom-[4%] top-[18%] -z-10 rounded-[40%] bg-[radial-gradient(circle_at_50%_60%,rgba(255,90,31,.28),transparent_65%)] blur-2xl" />
           <div data-photo className="relative">
-            <Image src="/img/chandan.png" alt="Chandan working on his laptop" width={412} height={557} priority className="h-auto w-full drop-shadow-[0_40px_50px_rgba(0,0,0,.45)]" />
+            <Image src="/img/chandan.webp" alt="Chandan working on his laptop" width={412} height={557} priority className="h-auto w-full drop-shadow-[0_40px_50px_rgba(0,0,0,.45)]" />
           </div>
           {chips.map((c) => (
             <div

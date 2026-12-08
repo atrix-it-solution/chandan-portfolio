@@ -2,15 +2,14 @@
 
 import { useEffect } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { pendingDoorReturn } from "@/lib/doorReturn";
 
 /** When arriving at /#section (e.g. "Back to the doors"), jump to that section. */
 export default function HashScroll() {
   useEffect(() => {
     const hash = window.location.hash;
     if (!hash) return;
-    try {
-      if (sessionStorage.getItem("door-exit")) return; // Doors plays the zoom-out and positions the page
-    } catch {}
+    if (pendingDoorReturn()) return; // Doors plays the zoom-out and positions the page
     const jump = () => {
       ScrollTrigger.refresh();
       const el = document.querySelector<HTMLElement>(hash);
