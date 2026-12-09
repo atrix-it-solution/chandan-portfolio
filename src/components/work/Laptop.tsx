@@ -18,7 +18,7 @@ export default function Laptop({ p, className = "" }: { p: Project; className?: 
           </div>
         </div>
       </div>
-      <div className="relative -mx-[5%] h-[12px] rounded-b-[16px] bg-gradient-to-b from-[#d4d4da] to-[#77777f]">
+      <div className="relative -mx-[3%] h-[12px] md:-mx-[5%] rounded-b-[16px] bg-gradient-to-b from-[#d4d4da] to-[#77777f]">
         <div className="absolute left-1/2 top-0 h-[5px] w-[16%] -translate-x-1/2 rounded-b-md bg-[#9a9aa2]" />
       </div>
     </div>

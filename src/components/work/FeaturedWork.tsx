@@ -35,7 +35,8 @@ export default function FeaturedWork() {
           ease: "power3.out",
           scrollTrigger: { trigger: row, start: "top 75%", once: true },
         });
-        if (screen) {
+        // Zoom + parallax only real screenshots; on the designed mock screens it cropped the sidebar text.
+        if (screen?.querySelector("img")) {
           gsap.set(screen, { scale: 1.14 });
           gsap.fromTo(
             screen,
@@ -61,17 +62,17 @@ export default function FeaturedWork() {
         <div className="label mb-5 flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Selected projects
         </div>
-        <h2 data-title className="mb-10 overflow-hidden font-display text-[clamp(3rem,10vw,9.5rem)] font-black leading-[0.86] tracking-[-0.045em]">
+        <h2 data-title className="mb-10 overflow-hidden font-display text-[clamp(2.4rem,10vw,9.5rem)] font-black leading-[0.86] tracking-[-0.045em]">
           <span className="stroke-text block">FEATURED</span>
           <span className="chrome-text block">WORK</span>
         </h2>
 
         {list.map((p, i) => (
-          <div key={p.slug} data-row className="grid items-center gap-10 border-t border-line py-16 md:grid-cols-12 md:gap-14 md:py-24">
-            <div data-lap className={`md:col-span-7 [perspective:1200px] ${i % 2 ? "md:order-2" : ""}`}>
+          <div key={p.slug} data-row className="grid items-center gap-10 border-t border-line py-16 md:gap-14 md:py-24 lg:grid-cols-12">
+            <div data-lap className={`lg:col-span-7 [perspective:1200px] ${i % 2 ? "lg:order-2" : ""}`}>
               <Laptop p={p} />
             </div>
-            <div className="md:col-span-5">
+            <div className="lg:col-span-5">
               <div data-txt className="label mb-4 flex items-center gap-3">
                 <span className="text-accent">0{i + 1}</span>
                 <span>{p.kind}</span>

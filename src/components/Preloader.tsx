@@ -100,7 +100,8 @@ export default function Preloader() {
       />
       <div
         ref={word}
-        className="relative select-none font-display text-[16vw] font-black leading-none tracking-tight md:text-[12vw]"
+        // Unbounded is wide (~0.95em a letter): 7 letters at 12.5vw ≈ 83vw, so the name never wraps on any screen.
+        className="relative select-none whitespace-nowrap font-display text-[12.5vw] font-black leading-none tracking-tight md:text-[12vw]"
         style={{
           WebkitMaskImage: "radial-gradient(circle var(--r,150px) at var(--x,-200px) var(--y,50%), #000 35%, transparent 100%)",
           maskImage: "radial-gradient(circle var(--r,150px) at var(--x,-200px) var(--y,50%), #000 35%, transparent 100%)",
@@ -112,10 +113,10 @@ export default function Preloader() {
           </span>
         ))}
       </div>
-      <div data-meta className="label absolute bottom-8 left-6 !text-white/50 md:left-10">
+      <div data-meta className="label absolute bottom-8 left-6 right-32 !text-white/50 md:left-10 md:right-auto">
         Full Stack Developer · Portfolio 2026
       </div>
-      <div data-meta className="absolute bottom-6 right-6 font-display text-5xl font-bold tabular-nums text-white/80 md:right-10 md:text-7xl">
+      <div data-meta className="absolute bottom-6 right-6 font-display text-4xl font-bold tabular-nums text-white/80 sm:text-5xl md:right-10 md:text-7xl">
         <span ref={count}>000</span>
       </div>
     </div>

@@ -14,8 +14,8 @@ import { site, waLink } from "@/content";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const chips = [
-  { t: "5+ years", s: "experience", cls: "left-[-4%] top-[18%]" },
-  { t: "Full Stack", s: "React · Node · Laravel · WP", cls: "right-[-6%] top-[44%]" },
+  { t: "5+ years", s: "experience", cls: "left-0 top-[18%] md:left-[-4%]" },
+  { t: "Full Stack", s: "React · Node · Laravel · WP", cls: "right-0 top-[44%] md:right-[-6%]" },
   { t: "Honest", s: "pricing", cls: "left-[2%] bottom-[14%]" },
 ];
 

@@ -15,7 +15,7 @@ export default function MockScreen({ p }: { p: Project }) {
           <span className="truncate font-semibold">{p.name}</span>
         </div>
         {["Dashboard", wp ? "Plugins" : "Overview", wp ? "Settings" : "Analytics", "Users", "Reports", "Settings"].map((s, i) => (
-          <div key={i} className={`rounded px-1.5 py-1 ${i === 1 ? "text-white" : "text-white/40"}`} style={i === 1 ? { background: `${a}33` } : undefined}>
+          <div key={i} className={`truncate rounded px-1.5 py-1 ${i === 1 ? "text-white" : "text-white/40"}`} style={i === 1 ? { background: `${a}33` } : undefined}>
             {s}
           </div>
         ))}

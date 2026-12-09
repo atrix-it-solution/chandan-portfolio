@@ -59,7 +59,7 @@ export default function Timeline() {
               Let&apos;s go back in time.
             </h2>
             <div className="mt-4 overflow-hidden">
-              <div ref={year} className="chrome-text font-display text-[clamp(5rem,13vw,12rem)] font-black leading-[0.95] tracking-[-0.05em]">
+              <div ref={year} className="chrome-text font-display text-[clamp(5rem,12vw,11rem)] font-black leading-[0.95] tracking-[-0.05em]">
                 {cur.big}
               </div>
             </div>

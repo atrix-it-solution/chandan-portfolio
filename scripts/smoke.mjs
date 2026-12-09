@@ -1,12 +1,14 @@
 // Smoke test for the static build in ./out: opens every page in headless Chrome, once with
 // WebGL and once with WebGL disabled, and fails on any uncaught error, console error, a section
-// hidden by its error boundary, or Next's "This page couldn't load" screen.
+// hidden by its error boundary, or Next's "This page couldn't load" screen. Then checks phone,
+// tablet and desktop widths for anything sticking out past the screen edge.
 //
 // Run with `npm run smoke` (builds first). The git pre-push hook in .githooks runs it too.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import puppeteer from "puppeteer-core";
+import { runResponsive } from "./responsive.mjs";
 
 const ROOT = join(process.cwd(), "out");
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -68,6 +70,16 @@ for (const mode of modes) {
       else console.log(`ok   ${label}`);
       await page.close();
     }
+  } finally {
+    await browser.close();
+  }
+}
+{
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: [...modes[0].args, "--hide-scrollbars"] });
+  try {
+    const layout = await runResponsive(browser, base, ["/", "/work/web-development/"], { widths: [320, 375, 414, 768, 1024, 1440] });
+    if (layout.length) failures.push(...layout.map((l) => `[layout] ${l}`));
+    else console.log("ok   [layout] 320-1440px, nothing sticks out past the screen");
   } finally {
     await browser.close();
   }
