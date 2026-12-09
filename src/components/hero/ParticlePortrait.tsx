@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 
 export type ParticleCtl = { form: number; scatter: number };
@@ -185,16 +185,58 @@ function Points({ ctl, light }: { ctl: RefObject<ParticleCtl>; light: boolean })
   return <points ref={pts} geometry={geometry} material={material} scale={scale} />;
 }
 
-export default function ParticlePortrait({ ctl, light, active }: { ctl: RefObject<ParticleCtl>; light: boolean; active: boolean }) {
+// Some browsers have WebGL off (hardware acceleration disabled, GPU blocklisted, sandboxed).
+// three.js throws when it can't get a context, and an uncaught render error takes down the whole page.
+function webglAvailable() {
+  try {
+    const c = document.createElement("canvas");
+    const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+function StaticPortrait({ light }: { light: boolean }) {
   return (
-    <Canvas
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/img/chandan.webp"
+      alt=""
+      aria-hidden
+      className={`pointer-events-none absolute left-1/2 top-[44%] h-[62%] max-w-[82vw] -translate-x-1/2 -translate-y-1/2 object-contain grayscale ${light ? "opacity-80" : "opacity-70"}`}
+    />
+  );
+}
+
+class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.warn("Particle portrait disabled:", err);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+export default function ParticlePortrait({ ctl, light, active }: { ctl: RefObject<ParticleCtl>; light: boolean; active: boolean }) {
+  const [gl] = useState(webglAvailable); // module is client-only (dynamic, ssr: false)
+  if (!gl) return <StaticPortrait light={light} />;
+  return (
+    <CanvasBoundary fallback={<StaticPortrait light={light} />}>
+      <Canvas
       frameloop={active ? "always" : "never"}
       dpr={[1, isSmallScreen() ? 1.5 : 1.75]}
       camera={{ position: [0, 0, 6], fov: 45 }}
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }}
     >
-      <Points ctl={ctl} light={light} />
-    </Canvas>
+        <Points ctl={ctl} light={light} />
+      </Canvas>
+    </CanvasBoundary>
   );
 }
