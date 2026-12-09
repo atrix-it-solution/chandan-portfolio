@@ -63,7 +63,8 @@ for (const mode of modes) {
           canvas: !!document.querySelector("#top canvas"),
           img: !!document.querySelector('#top img[src*="chandan"]'),
         }));
-        if (!hero.canvas && !hero.img) problems.push("hero portrait missing (no canvas, no fallback image)");
+        // dots must render in both modes (WebGL, or the 2D-canvas fallback); the plain photo is a last resort
+        if (!hero.canvas) problems.push(hero.img ? "hero shows the static photo instead of the dots" : "hero portrait missing");
       }
       const label = `[${mode.name}] ${path}`;
       if (problems.length) failures.push(`${label}\n    ${problems.join("\n    ")}`);

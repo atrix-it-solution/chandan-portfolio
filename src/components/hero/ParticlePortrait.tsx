@@ -65,9 +65,10 @@ type Data = { target: Float32Array; start: Float32Array; delay: Float32Array; lu
 // Phones get roughly half the particles (bigger points keep the portrait solid) so it stays smooth.
 const isSmallScreen = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
-function buildData(img: HTMLImageElement): Data {
+// lite: fewer, bigger dots for the CPU-drawn 2D fallback.
+function buildData(img: HTMLImageElement, lite = false): Data {
   const small = isSmallScreen();
-  const SW = small ? 110 : 150;
+  const SW = lite ? (small ? 100 : 124) : small ? 110 : 150;
   const SH = Math.round((SW * img.naturalHeight) / img.naturalWidth);
   const c = document.createElement("canvas");
   c.width = SW;
@@ -90,7 +91,7 @@ function buildData(img: HTMLImageElement): Data {
     }
   }
   const portraitCount = lum.length;
-  const STARS = small ? 1100 : 2600;
+  const STARS = lite ? (small ? 600 : 1200) : small ? 1100 : 2600;
   const total = portraitCount + STARS;
   const target = new Float32Array(total * 3);
   const start = new Float32Array(total * 3);
@@ -198,6 +199,7 @@ function webglAvailable() {
   }
 }
 
+// Last resort if even a 2D canvas isn't available.
 function StaticPortrait({ light }: { light: boolean }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -210,13 +212,201 @@ function StaticPortrait({ light }: { light: boolean }) {
   );
 }
 
+const TAN_HALF_FOV = Math.tan((45 / 2) * (Math.PI / 180));
+const CAM_Z = 6;
+const smooth = (e0: number, e1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The same dotted portrait drawn with a plain 2D canvas, for browsers without WebGL.
+ * It runs the vertex shader's maths per dot on the CPU (same camera, forming, drift,
+ * scroll scatter, mouse repel and star twinkle), so it looks the same as the WebGL version.
+ */
+function Portrait2D({ ctl, light, active }: { ctl: RefObject<ParticleCtl>; light: boolean; active: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const activeRef = useRef(active);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
+  useEffect(() => {
+    const cv = ref.current!;
+    const ctx = cv.getContext("2d");
+    if (!ctx) throw new Error("2D canvas unavailable");
+    let data: Data | null = null;
+    const img = new Image();
+    img.src = "/img/chandan.webp";
+    img.onload = () => (data = buildData(img, true));
+
+    // Without a GPU, asking the canvas to paint thousands of shapes is what's slow, not the maths.
+    // So dots are written straight into a pixel buffer and handed over once per frame.
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let cw = 0;
+    let ch = 0;
+    let image: ImageData | null = null;
+    let px = new Uint32Array(0);
+    let acc = new Float32Array(0);
+    let touched = new Int32Array(0);
+    let nTouched = 0;
+    const [cr, cg, cb] = light ? [20, 20, 22] : [244, 242, 238];
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      W = r.width;
+      H = r.height;
+      // Without a GPU, compositing a big canvas every frame is the real cost, so the buffer is capped
+      // at ~500k pixels and scaled up by CSS (pixelated keeps the square dots crisp).
+      dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(5e5 / Math.max(1, W * H)));
+      cw = cv.width = Math.max(1, Math.round(W * dpr));
+      ch = cv.height = Math.max(1, Math.round(H * dpr));
+      image = ctx.createImageData(cw, ch);
+      px = new Uint32Array(image.data.buffer);
+      acc = new Float32Array(cw * ch);
+      touched = new Int32Array(cw * ch);
+      nTouched = 0;
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(cv);
+
+    const pointer = { x: 0, y: 0, t: -1e9 };
+    const mouse = { x: 99, y: 99 };
+    const onMove = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect();
+      pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pointer.y = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      pointer.t = performance.now();
+    };
+    window.addEventListener("pointermove", onMove);
+
+    let time = 0;
+    let last = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      // Each redraw makes a GPU-less browser repaint the hero underneath, so cap it at ~24fps;
+      // the frames in between stay cheap and scrolling stays responsive.
+      if (now - last < 1000 / 24 - 2) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!activeRef.current || !data || !W || !H) return;
+      time += dt;
+
+      const form = ctl.current?.form ?? 0;
+      const sc = Math.min(1, Math.max(0, ctl.current?.scatter ?? 0));
+      const f = H / 2 / TAN_HALF_FOV; // px per world unit at depth 1
+      const viewW = (W / H) * 2 * CAM_Z * TAN_HALF_FOV; // world width visible at z=0
+      const viewH = 2 * CAM_Z * TAN_HALF_FOV;
+      const s = Math.min(1, (viewW * 0.82) / 3.2);
+      const idle = now - pointer.t > 1500;
+      const tx = idle ? 99 : (pointer.x * viewW) / 2 / s;
+      const ty = idle ? 99 : (pointer.y * viewH) / 2 / s;
+      const k = idle ? 0.02 : 0.15;
+      mouse.x += (tx - mouse.x) * k;
+      mouse.y += (ty - mouse.y) * k;
+      const sizeK = (H / 900) * 24 * data.pointBoost;
+
+      if (!image) return;
+      // clear only the pixels the last frame drew
+      for (let j = 0; j < nTouched; j++) {
+        const q = touched[j];
+        acc[q] = 0;
+        px[q] = 0;
+      }
+      nTouched = 0;
+      const { target, start, delay, lum, star } = data;
+      const n = delay.length;
+      for (let i = 0; i < n; i++) {
+        const d = delay[i];
+        const st = star[i];
+        let p = Math.min(1, Math.max(0, (form - d) / 0.55));
+        p = p * p * (3 - 2 * p) * (1 - st);
+        const i3 = i * 3;
+        let x = start[i3] + (target[i3] - start[i3]) * p;
+        let y = start[i3 + 1] + (target[i3 + 1] - start[i3 + 1]) * p;
+        let z = start[i3 + 2] + (target[i3 + 2] - start[i3 + 2]) * p;
+        const t = time * 0.35 + d * 40;
+        const drift = 0.04 * (1 - p * 0.85);
+        x += Math.sin(t) * drift;
+        y += Math.cos(t * 1.3) * drift;
+        z += Math.sin(t * 0.7) * drift;
+        if (sc > 0) {
+          const len = Math.hypot(x, y) + 1e-4;
+          const push = sc * (0.6 + d * 4);
+          x += (x / len) * push;
+          y += (y / len) * push;
+          z += sc * (1 + d * 7);
+        }
+        if (p > 0) {
+          const dx = x - mouse.x;
+          const dy = y - mouse.y;
+          const dist = Math.hypot(dx, dy) + 1e-4;
+          const rep = smooth(0.85, 0, dist) * 0.32 * p;
+          if (rep > 0) {
+            x += (dx / dist) * rep;
+            y += (dy / dist) * rep;
+          }
+        }
+        const depth = CAM_Z - z * s;
+        if (depth < 0.2) continue;
+        const sx = W / 2 + (x * s * f) / depth;
+        const sy = H / 2 - (y * s * f) / depth;
+        if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
+        const a0 = lum[i];
+        const l = light ? Math.min(1, a0 * 1.15 + 0.08) : a0;
+        const size = (0.35 + a0 * 0.6) + ((0.3 + l * 1.05) - (0.35 + a0 * 0.6)) * p;
+        const tw = st > 0.5 ? 0.55 + 0.45 * Math.sin(time * 1.8 + d * 90) : 1;
+        const alpha = ((0.35 + a0 * 0.5) + ((0.18 + l * 0.82) - (0.35 + a0 * 0.5)) * p) * tw * (1 - sc * 0.6);
+        if (alpha < 0.03) continue;
+        // the shader draws a soft disc; a square ~55% of the point size reads the same at this scale
+        const ps = ((size * sizeK) / depth) * 0.55 * dpr;
+        const side = Math.max(1, Math.round(ps));
+        if (ps < 0.35) continue;
+        // sub-pixel dots: spread their area into the alpha so tiny stars stay faint
+        const a = Math.min(1, ps < 1 ? alpha * ps * ps : alpha);
+        const x0 = Math.round(sx * dpr - side / 2);
+        const y0 = Math.round(sy * dpr - side / 2);
+        for (let yy = y0 < 0 ? 0 : y0, ye = Math.min(ch, y0 + side); yy < ye; yy++) {
+          const row = yy * cw;
+          for (let xx = x0 < 0 ? 0 : x0, xe = Math.min(cw, x0 + side); xx < xe; xx++) {
+            const q = row + xx;
+            const prev = acc[q];
+            if (prev === 0) touched[nTouched++] = q;
+            // dark theme adds light (like additive blending); light theme stacks ink
+            acc[q] = light ? prev + a * (1 - prev) : Math.min(1, prev + a);
+          }
+        }
+      }
+      const rgb = (cb << 16) | (cg << 8) | cr;
+      for (let j = 0; j < nTouched; j++) {
+        const q = touched[j];
+        px[q] = (((acc[q] * 255) | 0) << 24) | rgb;
+      }
+      ctx.putImageData(image, 0, 0);
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      img.onload = null;
+    };
+  }, [ctl, light]);
+
+  return <canvas ref={ref} data-portrait="2d" aria-hidden style={{ position: "absolute", inset: 0, width: "100%", height: "100%", imageRendering: "pixelated" }} />;
+}
+
 class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(err: unknown) {
-    console.warn("Particle portrait disabled:", err);
+    console.warn("Particle portrait fell back:", err);
   }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
@@ -225,16 +415,22 @@ class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNod
 
 export default function ParticlePortrait({ ctl, light, active }: { ctl: RefObject<ParticleCtl>; light: boolean; active: boolean }) {
   const [gl] = useState(webglAvailable); // module is client-only (dynamic, ssr: false)
-  if (!gl) return <StaticPortrait light={light} />;
-  return (
+  // No WebGL (or it fails later): same dots on a 2D canvas; a plain photo only if that fails too.
+  const dots2d = (
     <CanvasBoundary fallback={<StaticPortrait light={light} />}>
+      <Portrait2D ctl={ctl} light={light} active={active} />
+    </CanvasBoundary>
+  );
+  if (!gl) return dots2d;
+  return (
+    <CanvasBoundary fallback={dots2d}>
       <Canvas
-      frameloop={active ? "always" : "never"}
-      dpr={[1, isSmallScreen() ? 1.5 : 1.75]}
-      camera={{ position: [0, 0, 6], fov: 45 }}
-      gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
-      style={{ position: "absolute", inset: 0 }}
-    >
+        frameloop={active ? "always" : "never"}
+        dpr={[1, isSmallScreen() ? 1.5 : 1.75]}
+        camera={{ position: [0, 0, 6], fov: 45 }}
+        gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
+        style={{ position: "absolute", inset: 0 }}
+      >
         <Points ctl={ctl} light={light} />
       </Canvas>
     </CanvasBoundary>
