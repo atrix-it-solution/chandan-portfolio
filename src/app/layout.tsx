@@ -4,6 +4,7 @@ import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import Cursor from "@/components/Cursor";
 import LampCord from "@/components/LampCord";
+import Safe from "@/components/Safe";
 import { themeInitScript } from "@/lib/theme";
 import { site } from "@/content";
 
@@ -53,8 +54,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body suppressHydrationWarning>
         <SmoothScroll>{children}</SmoothScroll>
-        <LampCord />
-        <Cursor />
+        <Safe name="LampCord"><LampCord /></Safe>
+        <Safe name="Cursor"><Cursor /></Safe>
       </body>
     </html>
   );

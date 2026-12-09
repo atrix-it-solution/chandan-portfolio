@@ -1,0 +1,5 @@
+#!/bin/sh
+# Blocks the push (and so the Render deploy) if the built site crashes in Chrome,
+# with or without WebGL. Skip in an emergency with: git push --no-verify
+echo "pre-push: building and smoke-testing the site..."
+npm run --silent smoke || { echo "pre-push: smoke test failed, push blocked."; exit 1; }

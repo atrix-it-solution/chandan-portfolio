@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Nav from "@/components/Nav";
 import CategoryView from "@/components/work/CategoryView";
+import Safe from "@/components/Safe";
 import { categories } from "@/content";
 
 export const dynamicParams = false;
@@ -31,9 +32,9 @@ export default async function WorkCategory({ params }: PageProps<"/work/[categor
   if (!c) notFound();
   return (
     <>
-      <Nav />
+      <Safe name="Nav"><Nav /></Safe>
       <main>
-        <CategoryView slug={c.slug} />
+        <Safe name="CategoryView"><CategoryView slug={c.slug} /></Safe>
       </main>
     </>
   );

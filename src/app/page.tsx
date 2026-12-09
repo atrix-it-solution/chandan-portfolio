@@ -9,22 +9,24 @@ import Timeline from "@/components/Timeline";
 import Play from "@/components/game/Play";
 import Contact from "@/components/Contact";
 import HashScroll from "@/components/HashScroll";
+import Safe from "@/components/Safe";
 
+// Every section sits in its own <Safe> boundary: one broken section must never take the whole site down.
 export default function Home() {
   return (
     <>
-      <Preloader />
-      <HashScroll />
-      <Nav />
+      <Safe name="Preloader"><Preloader /></Safe>
+      <Safe name="HashScroll"><HashScroll /></Safe>
+      <Safe name="Nav"><Nav /></Safe>
       <main>
-        <Hero />
-        <About />
-        <StackMarquee />
-        <Doors />
-        <FeaturedWork />
-        <Timeline />
-        <Play />
-        <Contact />
+        <Safe name="Hero"><Hero /></Safe>
+        <Safe name="About"><About /></Safe>
+        <Safe name="StackMarquee"><StackMarquee /></Safe>
+        <Safe name="Doors"><Doors /></Safe>
+        <Safe name="FeaturedWork"><FeaturedWork /></Safe>
+        <Safe name="Timeline"><Timeline /></Safe>
+        <Safe name="Play"><Play /></Safe>
+        <Safe name="Contact"><Contact /></Safe>
       </main>
     </>
   );
